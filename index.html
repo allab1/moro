@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Joueurs en Europe — par date et nationalité</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+  
+  <!-- Ajouter Select2 pour la recherche et sélection multiple -->
+  <link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" />
+  <style>
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, "Helvetica Neue", Arial;
+      margin: 0;
+      padding: 10px;
+      color: #222;
+      background: linear-gradient(to right, #0099ff, #66ccff);
+      font-size: 16px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      flex-direction: column;
+    }
+    header {
+      background: rgba(255, 255, 255, 0.9);
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+    h1 {
+      font-size: 1.5rem;
+      color: #333;
+      margin-bottom: 20px;
+    }
+    .logo {
+      width: 120px;
+      height: auto;
+      margin-bottom: 20px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    label {
+      font-weight: 600;
+      color: #333;
+    }
+    input[type="text"], input[type="date"], select, textarea, input[type="number"] {
+      padding: 12px 16px;
+      border: 2px solid #0099ff;
+      border-radius: 8px;
+      width: 100%;
+      box-sizing: border-box;
+      margin: 6px 0;
+      background: rgba(255, 255, 255, 0.7);
+      color: #333;
+    }
+    button {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      background: #ff6600;
+      color: #fff;
+      cursor: pointer;
+      width: 100%;
+      font-weight: bold;
+      margin-top: 20px;
+      transition: background-color 0.3s ease;
+    }
+    button:hover {
+      background: #ff4c00;
+    }
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+    .muted {
+      color: #666;
+      font-size: 0.9rem;
+    }
+    #log {
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      background: rgba(0, 0, 0, 0.7);
+      border: 1px dashed #ddd;
+      padding: 12px;
+      border-radius: 8px;
+      margin-top: 12px;
+      max-height: 200px;
+      overflow: auto;
+      color: #fff;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      background: #fff;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      color: #222;
+    }
+    th, td {
+      border-bottom: 1px solid #ddd;
+      padding: 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      position: sticky;
+      top: 0;
+      background: #f7f7f7;
+    }
+    .chip {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+    .chip.starter {
+      background: #e8f5e9;
+    }
+    .chip.sub {
+      background: #e3f2fd;
+    }
+    .small {
+      font-size: 0.85rem;
+      color: #555;
+    }
+    .flex {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .avatar {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 1px solid #ddd;
+    }
+    .error {
+      color: red;
+      font-weight: bold;
+    }
+    @media (max-width: 600px) {
+      table, button, select {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <img src="https://images.emojiterra.com/twitter/v13.1/512px/1f1f2-1f1e6.png" alt="Logo Football" class="logo" />
+    <div class="row">
+      <label>Clé API (API-FOOTBALL) :</label>
+      <select id="apiKey">
+        <option value="0f0a034407899a300ebcb7a4599fffbb">Clé 1 : 0f0a034407899a300ebcb7a4599fffbb</option>
+        <option value="d0e775d605f69377f1fc7771e94d9398" selected>Clé 2 : d0e775d605f69377f1fc7771e94d9398</option>
+      </select>
+      <span class="muted">Choisis une clé API.</span>
+    </div>
+
+    <div class="row">
+      <label for="date">Date (Europe/Paris) :</label>
+      <input id="date" type="date" value="" />
+      <label for="maxFixtures">Max matchs à scanner :</label>
+      <input id="maxFixtures" type="number" min="1" value="800" />
+      <button id="scanBtn">Scanner</button>
+    </div>
+
+    <div>
+      <label for="countries">Pays autorisés (ligue.country) — éditable :</label>
+      <select id="countries" class="select2" multiple>
+        <option value="England">Angleterre</option>
+        <option value="France">France</option>
+        <option value="Spain">Espagne</option>
+        <option value="Germany">Allemagne</option>
+        <option value="Italy">Italie</option>
+        <option value="Netherlands">Pays-Bas</option>
+        <option value="Portugal">Portugal</option>
+        <option value="Belgium">Belgique</option>
+        <option value="Switzerland">Suisse</option>
+        <option value="Austria">Autriche</option>
+        <option value="Scotland">Écosse</option>
+        <option value="Denmark">Danemark</option>
+        <option value="Sweden">Suède</option>
+        <option value="Norway">Norvège</option>
+        <option value="Poland">Pologne</option>
+        <option value="Czech Republic">République Tchèque</option>
+        <option value="Croatia">Croatie</option>
+        <option value="Serbia">Serbie</option>
+        <option value="Turkey">Turquie</option>
+        <option value="Greece">Grèce</option>
+        <option value="Romania">Roumanie</option>
+        <option value="Hungary">Hongrie</option>
+        <option value="Slovakia">Slovaquie</option>
+        <option value="Slovenia">Slovénie</option>
+        <option value="Bulgaria">Bulgarie</option>
+        <option value="Finland">Finlande</option>
+        <option value="Ireland">Irlande</option>
+        <option value="Wales">Pays de Galles</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="nationality">Nationalité des joueurs :</label>
+      <select id="nationality" class="select2">
+        <option value="Morocco">Marocain</option>
+        <option value="Algeria">Algérien</option>
+        <option value="France">Français</option>
+        <option value="Spain">Espagnol</option>
+        <option value="Italy">Italien</option>
+        <option value="England">Anglais</option>
+        <option value="Germany">Allemand</option>
+        <option value="Netherlands">Néerlandais</option>
+        <option value="Portugal">Portugais</option>
+      </select>
+    </div>
+  </header>
+
+  <div id="log" class="muted"></div>
+
+  <table id="results" style="display:none">
+    <thead>
+      <tr>
+        <th>Date &amp; heure</th>
+        <th>Ligue</th>
+        <th>Match</th>
+        <th>Équipe</th>
+        <th>Joueur</th>
+        <th>Poste</th>
+        <th>Tit/Remp</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+<script>
+(() => {
+  const API_HOST = "https://v3.football.api-sports.io";
+  const logBox = document.getElementById('log');
+  const scanBtn = document.getElementById('scanBtn');
+  const table = document.getElementById('results');
+  const tbody = table.querySelector('tbody');
+
+  const log = (msg) => {
+    const stamp = new Date().toLocaleTimeString();
+    logBox.textContent += `[${stamp}] ${msg}\n`;
+    logBox.scrollTop = logBox.scrollHeight;
+  };
+
+  const sleep = (ms) => new Promise(res => setTimeout(res, ms));
+
+  const fetchAPI = async (path, key, params = {}) => {
+    const url = new URL(API_HOST + path);
+    Object.entries(params).forEach(([k,v]) => v != null && url.searchParams.set(k, v));
+    const resp = await fetch(url.toString(), {
+      headers: { 'x-apisports-key': key, 'Accept': 'application/json' }
+    });
+    const jsonResponse = await resp.json();
+    
+    if (jsonResponse.errors && jsonResponse.errors.length > 0) {
+      log(`❌ Erreur API : ${jsonResponse.errors[0].message}`);
+      return { response: [] }; // Retourne un tableau vide en cas d'erreur API
+    }
+
+    return jsonResponse;
+  };
+
+  const clearResults = () => {
+    tbody.innerHTML = '';
+    table.style.display = 'none';
+    logBox.textContent = '';
+  };
+
+  const addRow = ({ dt, league, match, team, playerName, playerPhoto, pos, status }) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${dt}</td>
+      <td>${league.name} (${league.country})</td>
+      <td>${match.home} vs ${match.away}</td>
+      <td>${team.name}</td>
+      <td><img class="avatar" src="${playerPhoto || ''}" alt=""> ${playerName}</td>
+      <td>${pos}</td>
+      <td><span class="chip ${status === 'Titulaire' ? 'starter' : 'sub'}">${status}</span></td>
+    `;
+    tbody.appendChild(tr);
+  };
+
+  const fmtDateTime = (iso) => {
+    try {
+      const d = new Date(iso);
+      return d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris' });
+    } catch { return iso; }
+  };
+
+  scanBtn.addEventListener('click', async () => {
+    const key = document.getElementById('apiKey').value.trim();
+    const date = document.getElementById('date').value;
+    const countries = $('#countries').val(); // Liste des pays sélectionnés
+    const nationality = document.getElementById('nationality').value;
+
+    clearResults();
+
+    if (!key) { log('❗ Ajoute ta clé API-FOOTBALL.'); return; }
+    if (!date) { log('❗ Choisis une date.'); return; }
+
+    try {
+      scanBtn.disabled = true;
+
+      log(`Récupération des matchs du ${date}...`);
+      const fixtures = await fetchAPI('/fixtures', key, { date, timezone: 'Europe/Paris' });
+      let all = fixtures.response || [];
+      log(`→ ${all.length} matchs trouvés (tous pays).`);
+
+      let selected = all.filter(f => countries.includes(f.league?.country));
+      log(`→ ${selected.length} matchs dans les pays sélectionnés.`);
+
+      if (!selected.length) {
+        log('Aucun match à analyser avec ces paramètres.');
+        return;
+      }
+
+      let processed = 0, foundCount = 0;
+      for (const f of selected) {
+        processed++;
+        const fixtureId = f.fixture?.id;
+        const leagueSeason = f.league?.season;
+        const leagueCountry = f.league?.country;
+        const leagueName = f.league?.name;
+
+        log(`Match ${processed}/${selected.length} — Fixture ${fixtureId} — ${leagueName} (${leagueCountry})`);
+
+        const lineupsData = await fetchAPI('/fixtures/lineups', key, { fixture: fixtureId });
+        const lineups = lineupsData.response || [];
+        
+        if (!lineups.length) {
+          log(`  • Pas de feuille de match disponible (encore).`);
+          await sleep(120);
+          continue;
+        }
+
+        for (const lu of lineups) {
+          const teamId = lu.team?.id;
+          const teamName = lu.team?.name;
+
+          const nationalityIds = await getNationalityIdsForTeam(teamId, leagueSeason, key, nationality);
+
+          if (!nationalityIds.size) {
+            log(`  • ${teamName}: aucun ${nationality} dans l’effectif saison ${leagueSeason}.`);
+            continue;
+          }
+
+          const starters = (lu.startXI || []).map(x => x?.player).filter(Boolean);
+          const subs = (lu.substitutes || []).map(x => x?.player).filter(Boolean);
+
+          const hitStarters = starters.filter(p => nationalityIds.has(p.id));
+          const hitSubs = subs.filter(p => nationalityIds.has(p.id));
+
+          const dt = fmtDateTime(f.fixture?.date);
+          const matchLabel = {
+            id: fixtureId,
+            home: f.teams?.home?.name ?? 'Home',
+            away: f.teams?.away?.name ?? 'Away'
+          };
+          const leagueLabel = { name: leagueName, country: leagueCountry };
+
+          hitStarters.forEach(p => {
+            addRow({
+              dt,
+              league: leagueLabel,
+              match: matchLabel,
+              team: { name: teamName },
+              playerName: p.name,
+              playerPhoto: p.photo,
+              pos: p.pos,
+              status: 'Titulaire'
+            });
+            foundCount++;
+          });
+
+          hitSubs.forEach(p => {
+            addRow({
+              dt,
+              league: leagueLabel,
+              match: matchLabel,
+              team: { name: teamName },
+              playerName: p.name,
+              playerPhoto: p.photo,
+              pos: p.pos,
+              status: 'Remplaçant'
+            });
+            foundCount++;
+          });
+
+          await sleep(120);
+        }
+      }
+
+      if (foundCount === 0) {
+        log('😕 Aucun joueur trouvé dans ces feuilles de match.');
+      } else {
+        log(`✅ ${foundCount} joueur(s) trouvé(s).`);
+        table.style.display = '';
+      }
+
+    } catch (err) {
+      console.error(err);
+      log('❌ Erreur : ' + err.message);
+    } finally {
+      scanBtn.disabled = false;
+    }
+  });
+
+  $(document).ready(function() {
+    // Initialiser Select2 pour les champs multiples et les recherches
+    $('.select2').select2({
+      placeholder: "Sélectionnez une option",
+      allowClear: true
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
